@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>OPMW — High Level Design</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --bg: #060910;
+  --grid: rgba(255,255,255,0.025);
+  --surface: #0d1320;
+  --card: #111827;
+  --border: #1a2540;
+  --border2: #243050;
+  --blue: #3b82f6;
+  --cyan: #06b6d4;
+  --green: #10b981;
+  --orange: #f59e0b;
+  --red: #ef4444;
+  --purple: #8b5cf6;
+  --pink: #ec4899;
+  --text: #e2e8f0;
+  --muted: #4b5c7a;
+  --soft: #7a8fa8;
+  --mono: 'IBM Plex Mono', monospace;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { width:100%; min-height:100vh; background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; }
+
+body {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.page { max-width:1400px; margin:0 auto; padding:40px 32px 80px; }
+
+/* HEADER */
+.hdr { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:48px; }
+.hdr-left h1 { font-family:'Bebas Neue',sans-serif; font-size:56px; letter-spacing:3px; line-height:1; color:#fff; }
+.hdr-left h1 span { color:var(--blue); }
+.hdr-left p { color:var(--soft); font-size:13px; margin-top:6px; letter-spacing:1px; text-transform:uppercase; }
+.hdr-badge { display:flex; gap:8px; }
+.hbadge { padding:4px 12px; border-radius:4px; font-family:var(--mono); font-size:11px; font-weight:600; border:1px solid; }
+
+/* SECTION LABEL */
+.sec-label { font-family:var(--mono); font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:2px; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+.sec-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* ═══════════════════════════
+   LAYER 0 — USERS
+═══════════════════════════ */
+.users-row { display:flex; gap:12px; margin-bottom:16px; }
+.user-node {
+  flex:1; background:var(--card); border:1px solid var(--border2);
+  border-radius:10px; padding:14px 16px;
+  display:flex; flex-direction:column; align-items:center; gap:6px;
+  position:relative; overflow:hidden; cursor:default;
+  transition: transform .2s, border-color .2s;
+}
+.user-node:hover { transform:translateY(-2px); }
+.user-node::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; }
+.user-node.sa::before { background:var(--red); }
+.user-node.hr::before { background:var(--green); }
+.user-node.pm::before { background:var(--blue); }
+.user-node.tl::before { background:var(--orange); }
+.user-node.emp::before { background:var(--purple); }
+.user-icon { font-size:22px; }
+.user-label { font-family:var(--mono); font-size:11px; font-weight:600; }
+.user-sub { font-size:10px; color:var(--muted); text-align:center; }
+
+/* ARROW ROW */
+.arrow-center { display:flex; justify-content:center; margin:4px 0; }
+.arrow-down { display:flex; flex-direction:column; align-items:center; gap:0; }
+.arrow-line { width:2px; height:24px; background:linear-gradient(180deg,var(--border2),var(--blue)); }
+.arrow-tip { width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:7px solid var(--blue); }
+.arrow-label { font-family:var(--mono); font-size:9px; color:var(--muted); margin-bottom:2px; }
+
+/* ═══════════════════════════
+   LAYER 1 — ENTRY POINT
+═══════════════════════════ */
+.entry-block {
+  background:linear-gradient(135deg, rgba(59,130,246,0.08), rgba(6,182,212,0.05));
+  border:1px solid rgba(59,130,246,0.3);
+  border-radius:12px; padding:16px 24px;
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:16px;
+}
+.entry-title { font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:2px; color:var(--blue); }
+.entry-tags { display:flex; gap:8px; }
+.etag { font-family:var(--mono); font-size:10px; padding:3px 8px; border-radius:4px; border:1px solid; }
+
+/* ═══════════════════════════
+   LAYER 2 — MIDDLEWARE BELT
+═══════════════════════════ */
+.mw-belt {
+  display:flex; gap:10px; margin-bottom:16px;
+  background:rgba(139,92,246,0.05); border:1px solid rgba(139,92,246,0.2);
+  border-radius:10px; padding:12px 16px;
+}
+.mw-chip {
+  flex:1; background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.25);
+  border-radius:7px; padding:10px 12px; text-align:center;
+}
+.mw-chip-title { font-family:var(--mono); font-size:11px; font-weight:600; color:#a78bfa; }
+.mw-chip-sub { font-size:10px; color:var(--muted); margin-top:3px; }
+.mw-label { writing-mode:vertical-rl; text-orientation:mixed; font-family:var(--mono); font-size:9px; color:rgba(139,92,246,0.5); letter-spacing:2px; text-transform:uppercase; display:flex; align-items:center; padding-right:8px; border-right:1px solid rgba(139,92,246,0.2); margin-right:4px; }
+
+/* ═══════════════════════════
+   LAYER 3 — APP CORE
+═══════════════════════════ */
+.core-grid { display:grid; grid-template-columns:1fr 2fr 1fr; gap:16px; margin-bottom:16px; }
+
+.layer-box { border-radius:12px; padding:16px; border:1px solid; }
+
+/* Left — Route layer */
+.route-box { background:rgba(16,185,129,0.04); border-color:rgba(16,185,129,0.2); }
+.route-item { display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:6px; margin-bottom:6px; background:rgba(16,185,129,0.07); }
+.route-method { font-family:var(--mono); font-size:9px; font-weight:600; padding:2px 5px; border-radius:3px; }
+.route-method.get { background:rgba(16,185,129,0.2); color:var(--green); }
+.route-method.post { background:rgba(59,130,246,0.2); color:var(--blue); }
+.route-method.res { background:rgba(245,158,11,0.2); color:var(--orange); }
+.route-path { font-family:var(--mono); font-size:10px; color:var(--soft); }
+
+/* Center — MVC Stack */
+.mvc-stack { background:rgba(59,130,246,0.04); border-color:rgba(59,130,246,0.2); }
+.mvc-layer {
+  border-radius:8px; padding:12px 14px; margin-bottom:8px;
+  border:1px solid; position:relative;
+}
+.mvc-layer:last-child { margin-bottom:0; }
+.mvc-layer-title { font-family:var(--mono); font-size:11px; font-weight:600; margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+.mvc-layer-title .dot { width:6px; height:6px; border-radius:50%; }
+.mvc-items { display:flex; flex-wrap:wrap; gap:5px; }
+.mvc-item { font-family:var(--mono); font-size:9px; padding:2px 7px; border-radius:3px; }
+
+/* Controller */
+.ctrl-layer { background:rgba(59,130,246,0.06); border-color:rgba(59,130,246,0.2); }
+.ctrl-item { background:rgba(59,130,246,0.15); color:#93c5fd; }
+/* Service */
+.svc-layer { background:rgba(6,182,212,0.06); border-color:rgba(6,182,212,0.2); }
+.svc-item { background:rgba(6,182,212,0.15); color:#67e8f9; }
+/* Repository */
+.repo-layer { background:rgba(16,185,129,0.06); border-color:rgba(16,185,129,0.2); }
+.repo-item { background:rgba(16,185,129,0.15); color:#6ee7b7; }
+/* Events */
+.evt-layer { background:rgba(245,158,11,0.06); border-color:rgba(245,158,11,0.2); }
+.evt-item { background:rgba(245,158,11,0.15); color:#fcd34d; }
+
+/* Right — Tenant */
+.tenant-box { background:rgba(236,72,153,0.04); border-color:rgba(236,72,153,0.2); }
+.tenant-plan {
+  padding:10px 12px; border-radius:7px; margin-bottom:8px;
+  border:1px solid;
+}
+.tenant-plan-name { font-family:var(--mono); font-size:11px; font-weight:600; }
+.tenant-plan-features { font-size:10px; color:var(--muted); margin-top:4px; line-height:1.6; }
+.plan-starter { background:rgba(16,185,129,0.06); border-color:rgba(16,185,129,0.2); }
+.plan-starter .tenant-plan-name { color:var(--green); }
+.plan-growth { background:rgba(59,130,246,0.06); border-color:rgba(59,130,246,0.2); }
+.plan-growth .tenant-plan-name { color:var(--blue); }
+.plan-enterprise { background:rgba(236,72,153,0.06); border-color:rgba(236,72,153,0.2); }
+.plan-enterprise .tenant-plan-name { color:var(--pink); }
+
+/* ═══════════════════════════
+   LAYER 4 — ASYNC / QUEUE
+═══════════════════════════ */
+.queue-belt {
+  display:flex; gap:10px; margin-bottom:16px;
+  background:rgba(245,158,11,0.04); border:1px solid rgba(245,158,11,0.2);
+  border-radius:10px; padding:12px 16px;
+}
+.q-label { writing-mode:vertical-rl; font-family:var(--mono); font-size:9px; color:rgba(245,158,11,0.5); letter-spacing:2px; text-transform:uppercase; display:flex; align-items:center; padding-right:8px; border-right:1px solid rgba(245,158,11,0.2); margin-right:4px; }
+.q-chip { flex:1; background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.2); border-radius:7px; padding:10px 12px; }
+.q-chip-title { font-family:var(--mono); font-size:11px; font-weight:600; color:#fcd34d; }
+.q-chip-sub { font-size:10px; color:var(--muted); margin-top:3px; }
+.q-chip-jobs { display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+.q-job { font-family:var(--mono); font-size:9px; padding:1px 6px; border-radius:3px; background:rgba(245,158,11,0.15); color:#fcd34d; }
+
+/* ═══════════════════════════
+   LAYER 5 — INFRA
+═══════════════════════════ */
+.infra-row { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:16px; }
+.infra-node {
+  background:var(--card); border:1px solid var(--border2); border-radius:10px;
+  padding:14px 12px; text-align:center;
+  transition:transform .2s, border-color .2s;
+  cursor:default;
+}
+.infra-node:hover { transform:translateY(-3px); }
+.infra-node::after { content:''; display:block; height:2px; border-radius:0 0 4px 4px; margin-top:10px; }
+.infra-mysql::after { background:var(--orange); }
+.infra-redis::after { background:var(--red); }
+.infra-ws::after { background:var(--blue); }
+.infra-s3::after { background:var(--green); }
+.infra-nginx::after { background:var(--cyan); }
+.infra-icon { font-size:24px; margin-bottom:6px; }
+.infra-title { font-family:var(--mono); font-size:11px; font-weight:600; }
+.infra-sub { font-size:10px; color:var(--muted); margin-top:3px; line-height:1.5; }
+
+/* ═══════════════════════════
+   LAYER 6 — FUTURE / REALTIME
+═══════════════════════════ */
+.future-row { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+.future-node {
+  border-radius:10px; padding:14px; border:1px dashed var(--border2);
+  background:rgba(255,255,255,0.01);
+  opacity:0.7;
+  transition:opacity .2s;
+}
+.future-node:hover { opacity:1; }
+.future-title { font-family:var(--mono); font-size:11px; font-weight:600; color:var(--muted); display:flex; align-items:center; gap:6px; }
+.future-title .fi { font-size:14px; }
+.future-sub { font-size:10px; color:var(--muted); margin-top:6px; line-height:1.6; opacity:0.7; }
+.future-tag { display:inline-block; font-family:var(--mono); font-size:9px; padding:1px 6px; border-radius:3px; background:rgba(255,255,255,0.05); color:var(--muted); margin-top:6px; border:1px dashed var(--border); }
+
+/* LAYER LABEL STRIP */
+.layer-strip { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.layer-num { font-family:'Bebas Neue',sans-serif; font-size:18px; color:var(--muted); letter-spacing:1px; }
+.layer-name { font-family:var(--mono); font-size:11px; color:var(--soft); }
+.layer-strip::after { content:''; flex:1; height:1px; background:var(--border); }
+
+/* EDGE CASE BOX */
+.edge-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:16px; }
+.edge-card { background:var(--card); border:1px solid var(--border2); border-radius:8px; padding:12px 14px; }
+.edge-title { font-family:var(--mono); font-size:11px; font-weight:600; color:var(--orange); margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+.edge-item { font-size:11px; color:var(--soft); padding:3px 0; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:6px; }
+.edge-item:last-child { border-bottom:none; }
+.edge-dot { width:4px; height:4px; border-radius:50%; background:var(--orange); flex-shrink:0; }
+
+/* CONNECTOR LINES */
+.conn-row { display:flex; justify-content:center; align-items:center; gap:6px; margin:6px 0; }
+.conn-dot { width:4px; height:4px; border-radius:50%; background:var(--muted); }
+.conn-line { flex:1; max-width:200px; height:1px; background:linear-gradient(90deg,transparent,var(--border2),transparent); }
+.conn-text { font-family:var(--mono); font-size:9px; color:var(--muted); }
+
+/* ANIMATIONS */
+.page > * { animation: fadeUp .4s ease forwards; opacity:0; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+.page > *:nth-child(1){animation-delay:.05s}
+.page > *:nth-child(2){animation-delay:.1s}
+.page > *:nth-child(3){animation-delay:.15s}
+.page > *:nth-child(4){animation-delay:.2s}
+.page > *:nth-child(5){animation-delay:.25s}
+.page > *:nth-child(6){animation-delay:.3s}
+.page > *:nth-child(7){animation-delay:.35s}
+.page > *:nth-child(8){animation-delay:.4s}
+.page > *:nth-child(9){animation-delay:.45s}
+.page > *:nth-child(10){animation-delay:.5s}
+.page > *:nth-child(11){animation-delay:.55s}
+.page > *:nth-child(12){animation-delay:.6s}
+
+/* pulse animation for live nodes */
+@keyframes glow { 0%,100%{box-shadow:0 0 0 0 rgba(59,130,246,0)} 50%{box-shadow:0 0 12px 2px rgba(59,130,246,0.2)} }
+.entry-block { animation: fadeUp .4s ease forwards, glow 3s ease infinite; animation-delay:.1s, 1s; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-left">
+      <h1>OPMW <span>HLD</span></h1>
+      <p>High Level Design · Workforce Portal + SaaS Architecture</p>
+    </div>
+    <div class="hdr-badge">
+      <span class="hbadge" style="color:var(--green);border-color:rgba(16,185,129,0.3)">Laravel 10</span>
+      <span class="hbadge" style="color:var(--orange);border-color:rgba(245,158,11,0.3)">MySQL 8</span>
+      <span class="hbadge" style="color:var(--red);border-color:rgba(239,68,68,0.3)">Redis</span>
+      <span class="hbadge" style="color:var(--blue);border-color:rgba(59,130,246,0.3)">Multi-Tenant</span>
+      <span class="hbadge" style="color:var(--purple);border-color:rgba(139,92,246,0.3)">SaaS-Ready</span>
+    </div>
+  </div>
+
+  <!-- LAYER 0 — USERS -->
+  <div class="layer-strip"><span class="layer-num">00</span><span class="layer-name">ACTORS / USER ROLES</span></div>
+  <div class="users-row">
+    <div class="user-node sa"><div class="user-icon">👑</div><div class="user-label">Super Admin</div><div class="user-sub">Full system control<br/>All branches</div></div>
+    <div class="user-node hr"><div class="user-icon">🧑‍💼</div><div class="user-label">HR Admin</div><div class="user-sub">Employees, payroll<br/>Leave approvals</div></div>
+    <div class="user-node pm"><div class="user-icon">📋</div><div class="user-label">Project Manager</div><div class="user-sub">Task allocation<br/>Reports</div></div>
+    <div class="user-node tl"><div class="user-icon">🔧</div><div class="user-label">Team Lead</div><div class="user-sub">Team tasks<br/>Team attendance</div></div>
+    <div class="user-node emp"><div class="user-icon">👤</div><div class="user-label">Employee</div><div class="user-sub">Tasks, leave<br/>Profile, payslip</div></div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="arrow-center">
+    <div class="arrow-down">
+      <div class="arrow-label">HTTPS Request</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-tip"></div>
+    </div>
+  </div>
+
+  <!-- LAYER 1 — ENTRY -->
+  <div class="layer-strip"><span class="layer-num">01</span><span class="layer-name">ENTRY POINT</span></div>
+  <div class="entry-block">
+    <div>
+      <div class="entry-title">Nginx · Load Balancer · SSL Termination</div>
+      <div style="font-size:11px;color:var(--soft);margin-top:4px;font-family:var(--mono)">opmw.in  ·  *.opmw.in (tenant subdomains)  ·  Port 443 only</div>
+    </div>
+    <div class="entry-tags">
+      <span class="etag" style="color:var(--green);border-color:rgba(16,185,129,0.3)">SSL ✓</span>
+      <span class="etag" style="color:var(--blue);border-color:rgba(59,130,246,0.3)">Rate Limiting</span>
+      <span class="etag" style="color:var(--orange);border-color:rgba(245,158,11,0.3)">DDoS Protection</span>
+      <span class="etag" style="color:var(--cyan);border-color:rgba(6,182,212,0.3)">Gzip</span>
+    </div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="arrow-center">
+    <div class="arrow-down">
+      <div class="arrow-label">Routed Request</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-tip"></div>
+    </div>
+  </div>
+
+  <!-- LAYER 2 — MIDDLEWARE -->
+  <div class="layer-strip"><span class="layer-num">02</span><span class="layer-name">MIDDLEWARE PIPELINE</span></div>
+  <div class="mw-belt">
+    <div class="mw-label">MW</div>
+    <div class="mw-chip">
+      <div class="mw-chip-title" style="color:#a78bfa">TenantResolver</div>
+      <div class="mw-chip-sub">Identify tenant from subdomain<br/>Set DB connection + features</div>
+    </div>
+    <div class="mw-chip">
+      <div class="mw-chip-title" style="color:#f87171">Authenticate</div>
+      <div class="mw-chip-sub">Session / token check<br/>Redirect if unauthenticated</div>
+    </div>
+    <div class="mw-chip">
+      <div class="mw-chip-title" style="color:#34d399">RoleMiddleware</div>
+      <div class="mw-chip-sub">Check role permissions<br/>403 if unauthorized</div>
+    </div>
+    <div class="mw-chip">
+      <div class="mw-chip-title" style="color:#fbbf24">SessionTimeout</div>
+      <div class="mw-chip-sub">Auto logout on inactivity<br/>Configurable per tenant</div>
+    </div>
+    <div class="mw-chip">
+      <div class="mw-chip-title" style="color:#38bdf8">ActivityLogger</div>
+      <div class="mw-chip-sub">Log every action to DB<br/>User + IP + timestamp</div>
+    </div>
+    <div class="mw-chip">
+      <div class="mw-chip-title" style="color:#fb923c">FeatureGate</div>
+      <div class="mw-chip-sub">Check tenant plan features<br/>Block if not on plan</div>
+    </div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="arrow-center">
+    <div class="arrow-down">
+      <div class="arrow-label">Processed Request</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-tip"></div>
+    </div>
+  </div>
+
+  <!-- LAYER 3 — APP CORE -->
+  <div class="layer-strip"><span class="layer-num">03</span><span class="layer-name">APPLICATION CORE — MVC + SERVICE + REPOSITORY</span></div>
+  <div class="core-grid">
+
+    <!-- Routes -->
+    <div class="layer-box route-box">
+      <div style="font-family:var(--mono);font-size:11px;font-weight:600;color:var(--green);margin-bottom:10px;">📍 Routes (web.php)</div>
+      <div class="route-item"><span class="route-method res">RES</span><span class="route-path">/hr/employees</span></div>
+      <div class="route-item"><span class="route-method res">RES</span><span class="route-path">/hr/attendance</span></div>
+      <div class="route-item"><span class="route-method res">RES</span><span class="route-path">/hr/leaves</span></div>
+      <div class="route-item"><span class="route-method res">RES</span><span class="route-path">/hr/payroll</span></div>
+      <div class="route-item"><span class="route-method res">RES</span><span class="route-path">/pm/tasks</span></div>
+      <div class="route-item"><span class="route-method get">GET</span><span class="route-path">/admin/dashboard</span></div>
+      <div class="route-item"><span class="route-method post">POST</span><span class="route-path">/auth/login</span></div>
+      <div style="margin-top:10px;padding:8px;background:rgba(16,185,129,0.06);border-radius:6px;font-family:var(--mono);font-size:9px;color:var(--muted)">
+        All routes wrapped in<br/>
+        <span style="color:var(--green)">auth + role middleware</span><br/>
+        grouped by user type
+      </div>
+    </div>
+
+    <!-- MVC Stack -->
+    <div class="layer-box mvc-stack">
+      <div style="font-family:var(--mono);font-size:11px;font-weight:600;color:var(--blue);margin-bottom:10px;">⚡ Service Architecture</div>
+
+      <div class="mvc-layer ctrl-layer">
+        <div class="mvc-layer-title"><div class="dot" style="background:var(--blue)"></div><span style="color:#93c5fd">Controllers (thin)</span></div>
+        <div class="mvc-items">
+          <span class="mvc-item ctrl-item">EmployeeCtrl</span>
+          <span class="mvc-item ctrl-item">PayrollCtrl</span>
+          <span class="mvc-item ctrl-item">TaskCtrl</span>
+          <span class="mvc-item ctrl-item">LeaveCtrl</span>
+          <span class="mvc-item ctrl-item">AttendanceCtrl</span>
+          <span class="mvc-item ctrl-item">DashboardCtrl</span>
+        </div>
+        <div style="font-size:9px;color:var(--muted);margin-top:6px;font-family:var(--mono)">Only handles HTTP — validates, calls Service, returns View</div>
+      </div>
+
+      <div style="text-align:center;color:var(--muted);font-size:10px;padding:4px;font-family:var(--mono)">↓ calls</div>
+
+      <div class="mvc-layer svc-layer">
+        <div class="mvc-layer-title"><div class="dot" style="background:var(--cyan)"></div><span style="color:#67e8f9">Services (business logic)</span></div>
+        <div class="mvc-items">
+          <span class="mvc-item svc-item">PayrollService</span>
+          <span class="mvc-item svc-item">LeaveService</span>
+          <span class="mvc-item svc-item">AttendanceService</span>
+          <span class="mvc-item svc-item">EmployeeService</span>
+          <span class="mvc-item svc-item">TenantService</span>
+        </div>
+        <div style="font-size:9px;color:var(--muted);margin-top:6px;font-family:var(--mono)">All business rules, calculations, edge cases live here</div>
+      </div>
+
+      <div style="text-align:center;color:var(--muted);font-size:10px;padding:4px;font-family:var(--mono)">↓ calls</div>
+
+      <div class="mvc-layer repo-layer">
+        <div class="mvc-layer-title"><div class="dot" style="background:var(--green)"></div><span style="color:#6ee7b7">Repositories (DB layer)</span></div>
+        <div class="mvc-items">
+          <span class="mvc-item repo-item">EmployeeRepo</span>
+          <span class="mvc-item repo-item">PayrollRepo</span>
+          <span class="mvc-item repo-item">TaskRepo</span>
+          <span class="mvc-item repo-item">LeaveRepo</span>
+          <span class="mvc-item repo-item">AttendanceRepo</span>
+        </div>
+        <div style="font-size:9px;color:var(--muted);margin-top:6px;font-family:var(--mono)">All Eloquent queries. Swap DB without touching business logic</div>
+      </div>
+
+      <div style="text-align:center;color:var(--muted);font-size:10px;padding:4px;font-family:var(--mono)">↓ fires</div>
+
+      <div class="mvc-layer evt-layer">
+        <div class="mvc-layer-title"><div class="dot" style="background:var(--orange)"></div><span style="color:#fcd34d">Events → Listeners → Jobs</span></div>
+        <div class="mvc-items">
+          <span class="mvc-item evt-item">PayrollProcessed</span>
+          <span class="mvc-item evt-item">LeaveApproved</span>
+          <span class="mvc-item evt-item">TaskAssigned</span>
+          <span class="mvc-item evt-item">EmployeeExited</span>
+          <span class="mvc-item evt-item">EmployeePromoted</span>
+        </div>
+        <div style="font-size:9px;color:var(--muted);margin-top:6px;font-family:var(--mono)">Decoupled side effects. Add WebSocket broadcast later — zero refactor</div>
+      </div>
+    </div>
+
+    <!-- Tenant + Plans -->
+    <div class="layer-box tenant-box">
+      <div style="font-family:var(--mono);font-size:11px;font-weight:600;color:var(--pink);margin-bottom:10px;">🏢 Multi-Tenant + Plans</div>
+
+      <div style="font-size:10px;color:var(--muted);font-family:var(--mono);margin-bottom:8px;">tenant identified by subdomain<br/>abc.opmw.in → tenant_id: 7</div>
+
+      <div class="tenant-plan plan-starter">
+        <div class="tenant-plan-name">STARTER</div>
+        <div class="tenant-plan-features">
+          ✓ Up to 50 employees<br/>
+          ✓ 1 branch<br/>
+          ✓ Core HR modules<br/>
+          ✗ Payroll<br/>
+          ✗ API access
+        </div>
+      </div>
+      <div class="tenant-plan plan-growth">
+        <div class="tenant-plan-name">GROWTH</div>
+        <div class="tenant-plan-features">
+          ✓ Up to 300 employees<br/>
+          ✓ 5 branches<br/>
+          ✓ Payroll + Tasks<br/>
+          ✓ Reports export<br/>
+          ✗ Real-time chat
+        </div>
+      </div>
+      <div class="tenant-plan plan-enterprise">
+        <div class="tenant-plan-name">ENTERPRISE</div>
+        <div class="tenant-plan-features">
+          ✓ Unlimited employees<br/>
+          ✓ Unlimited branches<br/>
+          ✓ Real-time chat<br/>
+          ✓ Dedicated DB<br/>
+          ✓ API + Biometric
+        </div>
+      </div>
+
+      <div style="margin-top:8px;padding:8px;background:rgba(236,72,153,0.06);border-radius:6px;font-family:var(--mono);font-size:9px;color:var(--muted)">
+        Features gated via<br/>
+        <span style="color:var(--pink)">tenants.features JSON</span><br/>
+        column — no code change<br/>on plan upgrade
+      </div>
+    </div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="arrow-center">
+    <div class="arrow-down">
+      <div class="arrow-label">Async Jobs Dispatched</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-tip"></div>
+    </div>
+  </div>
+
+  <!-- LAYER 4 — QUEUE -->
+  <div class="layer-strip"><span class="layer-num">04</span><span class="layer-name">ASYNC QUEUE LAYER (REDIS)</span></div>
+  <div class="queue-belt">
+    <div class="q-label">QUEUE</div>
+    <div class="q-chip">
+      <div class="q-chip-title">Payroll Jobs</div>
+      <div class="q-chip-sub">Runs in background. No HTTP timeout.</div>
+      <div class="q-chip-jobs">
+        <span class="q-job">ProcessPayrollJob</span>
+        <span class="q-job">GeneratePayslipJob</span>
+        <span class="q-job">FinalSettlementJob</span>
+      </div>
+    </div>
+    <div class="q-chip">
+      <div class="q-chip-title">Notification Jobs</div>
+      <div class="q-chip-sub">Email + push. Retried on failure.</div>
+      <div class="q-chip-jobs">
+        <span class="q-job">SendEmailJob</span>
+        <span class="q-job">SendPayslipJob</span>
+        <span class="q-job">LeaveNotifyJob</span>
+      </div>
+    </div>
+    <div class="q-chip">
+      <div class="q-chip-title">Report Jobs</div>
+      <div class="q-chip-sub">Heavy reports generated async.</div>
+      <div class="q-chip-jobs">
+        <span class="q-job">AttendanceReportJob</span>
+        <span class="q-job">PayrollReportJob</span>
+        <span class="q-job">ExportExcelJob</span>
+      </div>
+    </div>
+    <div class="q-chip">
+      <div class="q-chip-title">HR Event Jobs</div>
+      <div class="q-chip-sub">Triggered by lifecycle events.</div>
+      <div class="q-chip-jobs">
+        <span class="q-job">EmployeeExitJob</span>
+        <span class="q-job">PromotionJob</span>
+        <span class="q-job">ReassignTasksJob</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ARROW -->
+  <div class="arrow-center">
+    <div class="arrow-down">
+      <div class="arrow-label">Reads / Writes</div>
+      <div class="arrow-line"></div>
+      <div class="arrow-tip"></div>
+    </div>
+  </div>
+
+  <!-- LAYER 5 — INFRA -->
+  <div class="layer-strip"><span class="layer-num">05</span><span class="layer-name">INFRASTRUCTURE LAYER</span></div>
+  <div class="infra-row">
+    <div class="infra-node infra-mysql">
+      <div class="infra-icon">🗄️</div>
+      <div class="infra-title" style="color:var(--orange)">MySQL 8</div>
+      <div class="infra-sub">Primary data store<br/>Shared DB (Starter/Growth)<br/>Dedicated DB (Enterprise)<br/>Daily automated backup</div>
+    </div>
+    <div class="infra-node infra-redis">
+      <div class="infra-icon">⚡</div>
+      <div class="infra-title" style="color:var(--red)">Redis</div>
+      <div class="infra-sub">Queue driver<br/>Session storage<br/>Cache layer<br/>Rate limiting</div>
+    </div>
+    <div class="infra-node infra-ws">
+      <div class="infra-icon">🔌</div>
+      <div class="infra-title" style="color:var(--blue)">Soketi / Pusher</div>
+      <div class="infra-sub">WebSocket server<br/>Laravel Echo<br/>Plug in Phase 2<br/>Zero refactor needed</div>
+    </div>
+    <div class="infra-node infra-s3">
+      <div class="infra-icon">📦</div>
+      <div class="infra-title" style="color:var(--green)">S3 / Storage</div>
+      <div class="infra-sub">Employee documents<br/>Payslip PDFs<br/>Task attachments<br/>Per-tenant isolation</div>
+    </div>
+    <div class="infra-node infra-nginx">
+      <div class="infra-icon">🌐</div>
+      <div class="infra-title" style="color:var(--cyan)">AWS / DigitalOcean</div>
+      <div class="infra-sub">VPS / EC2 hosting<br/>Horizontal scaling<br/>Stateless app servers<br/>CDN for assets</div>
+    </div>
+  </div>
+
+  <!-- LAYER 6 — FUTURE -->
+  <div class="layer-strip"><span class="layer-num">06</span><span class="layer-name">FUTURE PHASES (PLUG-IN READY)</span></div>
+  <div class="future-row">
+    <div class="future-node">
+      <div class="future-title"><span class="fi">💬</span> Real-time Chat</div>
+      <div class="future-sub">Laravel Broadcasting + Soketi already wired via Events. Add listener, done.</div>
+      <span class="future-tag">Phase 2</span>
+    </div>
+    <div class="future-node">
+      <div class="future-title"><span class="fi">📱</span> Mobile App</div>
+      <div class="future-sub">Expose existing Services via REST API. Laravel Sanctum for token auth.</div>
+      <span class="future-tag">Phase 3</span>
+    </div>
+    <div class="future-node">
+      <div class="future-title"><span class="fi">🖐️</span> Biometric</div>
+      <div class="future-sub">Biometric device pushes to API endpoint. AttendanceService handles it same as manual punch.</div>
+      <span class="future-tag">Phase 3</span>
+    </div>
+    <div class="future-node">
+      <div class="future-title"><span class="fi">🤖</span> AI / Analytics</div>
+      <div class="future-sub">Attrition prediction, leave pattern analysis. Plug into existing data — no schema change.</div>
+      <span class="future-tag">Phase 4</span>
+    </div>
+  </div>
+
+  <!-- EDGE CASES -->
+  <div style="margin-top:32px">
+    <div class="layer-strip"><span class="layer-num">EC</span><span class="layer-name">EDGE CASE HANDLING</span></div>
+    <div class="edge-grid">
+      <div class="edge-card">
+        <div class="edge-title">👤 Employee Exit</div>
+        <div class="edge-item"><span class="edge-dot"></span>Status → resigned/terminated/absconded</div>
+        <div class="edge-item"><span class="edge-dot"></span>Soft delete — history preserved</div>
+        <div class="edge-item"><span class="edge-dot"></span>Final settlement payroll generated</div>
+        <div class="edge-item"><span class="edge-dot"></span>Open tasks auto-reassigned</div>
+        <div class="edge-item"><span class="edge-dot"></span>Login deactivated, not deleted</div>
+      </div>
+      <div class="edge-card">
+        <div class="edge-title">🏅 Promotion / Transfer</div>
+        <div class="edge-item"><span class="edge-dot"></span>employee_promotions history table</div>
+        <div class="edge-item"><span class="edge-dot"></span>employee_transfers for branch moves</div>
+        <div class="edge-item"><span class="edge-dot"></span>salary_revisions for pay changes</div>
+        <div class="edge-item"><span class="edge-dot"></span>Pro-rated payroll on effective date</div>
+        <div class="edge-item"><span class="edge-dot"></span>Full career path preserved</div>
+      </div>
+      <div class="edge-card">
+        <div class="edge-title">🔄 Re-hire / Rehiring</div>
+        <div class="edge-item"><span class="edge-dot"></span>New employment period created</div>
+        <div class="edge-item"><span class="edge-dot"></span>Old history linked, not deleted</div>
+        <div class="edge-item"><span class="edge-dot"></span>Fresh leave balance for new period</div>
+        <div class="edge-item"><span class="edge-dot"></span>employee_id preserved</div>
+        <div class="edge-item"><span class="edge-dot"></span>Audit trail shows both stints</div>
+      </div>
+      <div class="edge-card">
+        <div class="edge-title">🤰 Long Leave / Probation</div>
+        <div class="edge-item"><span class="edge-dot"></span>Status: on_leave — not absent</div>
+        <div class="edge-item"><span class="edge-dot"></span>Payroll rules differ on probation</div>
+        <div class="edge-item"><span class="edge-dot"></span>Leave eligibility locked on probation</div>
+        <div class="edge-item"><span class="edge-dot"></span>Auto-status change on return date</div>
+      </div>
+      <div class="edge-card">
+        <div class="edge-title">👨‍💼 Manager Leaves</div>
+        <div class="edge-item"><span class="edge-dot"></span>Block exit until reportees reassigned</div>
+        <div class="edge-item"><span class="edge-dot"></span>System prompts: assign new manager</div>
+        <div class="edge-item"><span class="edge-dot"></span>Pending approvals auto-escalated</div>
+        <div class="edge-item"><span class="edge-dot"></span>Task ownership transferred</div>
+      </div>
+      <div class="edge-card">
+        <div class="edge-title">🏗️ Scalability Design</div>
+        <div class="edge-item"><span class="edge-dot"></span>tenant_id on every table</div>
+        <div class="edge-item"><span class="edge-dot"></span>metadata JSON for custom fields</div>
+        <div class="edge-item"><span class="edge-dot"></span>Soft deletes everywhere</div>
+        <div class="edge-item"><span class="edge-dot"></span>Stateless app — scale horizontally</div>
+        <div class="edge-item"><span class="edge-dot"></span>All heavy ops in queued jobs</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
